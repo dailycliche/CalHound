@@ -1,0 +1,19 @@
+[build-system]
+requires = []
+build-backend = "build_core"
+backend-path = ["."]
+
+[project]
+name = "calhound-core"
+version = "0.1.dev6"
+requires-python = ">=3.11,<3.12"
+description = "Offline structural observations from flat binary images"
+readme = "README.md"
+dependencies = []
+authors = [{name = "LSxHunter (dailycliche)"}]
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+
+[project.scripts]
+calhound-core = "calhound_core:main"
+

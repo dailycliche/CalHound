@@ -1,0 +1,21 @@
+# Only tracked project paths belong in this repository.
+*
+!/src/
+!/src/calhound_core/
+!/tests/
+!/.gitattributes
+!/.gitignore
+!/AUTHORS.md
+!/CONTRIBUTING.md
+!/LICENSE
+!/NOTICE.md
+!/README.md
+!/SECURITY.md
+!/THIRD_PARTY_NOTICES.md
+!/build_core.py
+!/pyproject.toml
+!/src/calhound_core/__init__.py
+!/src/calhound_core/__main__.py
+!/src/calhound_core/core.py
+!/tests/test_development.py
+!/tests/test_receipts.py
