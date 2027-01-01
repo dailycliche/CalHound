@@ -1,24 +1,33 @@
 # CalHound Core
 
-A binary comparison tells you where two files differ. CalHound also previews the changed bytes and checks whether a supplied read matches the file at the stated offset. Each command returns a JSON receipt you can verify offline.
+Find where two binary files differ, inspect the changed bytes and check recorded reads against a local file. CalHound works offline and leaves the input files unchanged.
 
-## Two bytes, one change
+**In the example below, two adjacent edits form one changed range.** CalHound reports offsets 24 and 25 together. It also rejects a receipt after the example changes one result in it.
 
-Run the example from the repository root with Python 3.11. It uses 64 bytes generated in memory, so you can try it without a firmware file or any installed packages.
+## Try it without a firmware file
+
+From the repository root, run the example with CPython 3.11 on Windows x64. It needs no installed packages.
 
 ```text
 python -I -B -S examples/quickstart.py
 ```
 
-Look for the `compare` line. The example replaces `18 19` with `ff fe` at offsets 24 and 25. CalHound groups those bytes into a single interval, with an exclusive end of 26. The 16 bytes on each side match, and the surrounding pattern has enough variation to mark the interval as anchored.
+The [example](../examples/quickstart.py) generates 64 bytes with values from 0 through 63. It keeps the original as a control and changes two bytes in a copy.
 
-The last line reads `Changed receipt rejected: receipt mismatch`. The example deliberately changes a count to show how verification catches a result that no longer matches the input.
+| Look for | Expected result | Meaning |
+| --- | --- | --- |
+| `compare` | Start 24, end 26 | The end is excluded. Only offsets 24 and 25 changed. |
+| `preview` and `sibling_preview` | `1819` and `fffe` | The original bytes were `18 19`. The copy contains `ff fe`. |
+| `anchored` | `true` | The 16 bytes on each side match and contain enough distinct values to pass the local check. |
+| Last line | `Changed receipt rejected: receipt mismatch` | Repeating the calculation detected a deliberately altered count. |
 
-## Working with a file
+A receipt records the inputs and result of an operation. You can use it to check whether a calculation repeats. A matching receipt cannot establish who produced it or what the bytes control.
 
-The [command guide](../README.md) covers inspection, ordered sequences, comparisons, read traces and receipt verification. Core runs locally on Windows x64 with CPython 3.11 and the standard library.
+## What the tests cover
 
-This read-only preview works with file offsets. A sequence of increasing values might be a useful lead, but it cannot tell you what a calibration controls. Core does not execute firmware, connect to a vehicle or write an image.
+Version 0.1.dev7 matched the reference calculations on all 480 generated sequence searches and all 480 comparisons using the same 480 inputs. The checks cover both byte orders and include changes near the edges of a search range. These results describe the generated cases only. Performance on unseen vehicle files remains unmeasured.
+
+See the [command guide and test results](../README.md) for the test design, limits and steps to repeat the checks. Core reads file offsets. It cannot execute firmware, connect to a vehicle or flash a controller.
 
 ## Project
 
