@@ -19,3 +19,7 @@
 !/src/calhound_core/core.py
 !/tests/test_development.py
 !/tests/test_receipts.py
+!/.github/
+!/.github/README.md
+!/examples/
+!/examples/quickstart.py
