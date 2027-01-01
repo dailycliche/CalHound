@@ -1,3 +1,3 @@
-# CalHound Core contributors
+# Credits
 
-LSxHunter (GitHub @dailycliche) owns and maintains this project in a personal capacity. Development and testing included AI assistance. Contributors retain their respective rights. Consult the contribution guide before submitting changes.
+LSxHunter (@dailycliche) created and maintains CalHound Core. Development, testing and documentation included AI assistance. Contributors retain their respective rights.

@@ -1,37 +1,27 @@
 # CalHound Core
 
-Explore a binary file offline. CalHound Core can identify a file, inspect a byte range, rank ordered sequences, compare two equal-length files and check supplied read records against the bytes. Every operation returns a JSON observation you can reproduce locally.
+A binary comparison tells you where two files differ. CalHound also previews the changed bytes and checks whether a supplied read matches the file at the stated offset. Each command returns a JSON receipt you can verify offline.
 
-**Development preview · Windows x64 · CPython 3.11 · MPL-2.0**
+## Two bytes, one change
 
-This repository contains the read-only Python core. It has no vehicle connection, firmware execution, writing or flashing capability. It cannot identify a calibration table from a pattern or establish whether an edit is safe. Performance on unseen vehicle files remains unqualified.
-
-## Try it without a vehicle file
-
-From the repository root, run the following with Python 3.11 on your path. The example uses the checkout directly and needs no installation, network or external files.
+Run the example from the repository root with Python 3.11. It uses 64 bytes generated in memory, so you can try it without a firmware file or any installed packages.
 
 ```text
 python -I -B -S examples/quickstart.py
 ```
 
-The example creates 64 bytes in memory and changes two bytes in a second copy. Look for one changed interval starting at 24 and ending just before 26. The matching neighbors give the interval an anchor. They cannot tell you what those bytes mean. The example also checks a supplied read and shows why a changed receipt fails verification.
+Look for the `compare` line. The example replaces `18 19` with `ff fe` at offsets 24 and 25. CalHound groups those bytes into a single interval, with an exclusive end of 26. The 16 bytes on each side match, and the surrounding pattern has enough variation to mark the interval as anchored.
 
-## Inspect your own input
+The last line reads `Changed receipt rejected: receipt mismatch`. The example deliberately changes a count to show how verification catches a result that no longer matches the input.
 
-Use a copy you have permission to examine. From the repository root, enter the source directory and replace the example path with a local path.
+## Working with a file
 
-```text
-cd src
-python -B -S -m calhound_core identity "sample.bin"
-python -B -S -m calhound_core inspect "sample.bin" --offset 0 --width 8
-```
+The [command guide](../README.md) covers inspection, ordered sequences, comparisons, read traces and receipt verification. Core runs locally on Windows x64 with CPython 3.11 and the standard library.
 
-The second command requires at least eight bytes. Offsets start at zero. The end of a range is excluded. Receipts can include previews of the original bytes, so keep them private along with any input files.
+This read-only preview works with file offsets. A sequence of increasing values might be a useful lead, but it cannot tell you what a calibration controls. Core does not execute firmware, connect to a vehicle or write an image.
 
-See the [package guide](../README.md) for all five commands, limits, receipt verification, tests and offline builds. The package guide describes the original private build of 0.1.dev6. This repository guide and example ship separately from the reproducible Python packages.
+## Project
 
-## Feedback
+Maintained by [LSxHunter](https://github.com/dailycliche). See [credits](../AUTHORS.md), [contribution guidelines](../CONTRIBUTING.md) and [private reporting](../SECURITY.md).
 
-Share a small generated case, your Python version, the command and the result you expected. Keep vehicle files, proprietary definitions and identifying information out of reports. Follow the [contribution guide](../CONTRIBUTING.md) and [private reporting instructions](../SECURITY.md).
-
-Maintained by LSxHunter (@dailycliche). See the [license](../LICENSE), [notices](../NOTICE.md) and [dependencies](../THIRD_PARTY_NOTICES.md).
+[Mozilla Public License 2.0](../LICENSE) · [Notices](../NOTICE.md) · [Dependencies](../THIRD_PARTY_NOTICES.md)

@@ -4,16 +4,16 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """Read-only byte discovery. File offsets are zero based and ends are exclusive."""
+
 import argparse
 import hashlib
 import heapq
 import struct
 import json
 import re
-import sys
 from pathlib import Path
 
-VERSION = "0.1.dev6"
+VERSION = "0.1.dev7"
 MAX_IMAGE = 8 * 1024 * 1024
 MAX_JSON = 1024 * 1024
 OPERATIONS = ("identity", "inspect", "trace", "runs", "compare")
@@ -37,8 +37,7 @@ _LOADED_SOURCE = digest(Path(__file__).read_bytes())
 
 
 def code_hash():
-    require(digest(Path(__file__).read_bytes()) == _LOADED_SOURCE,
-            "module changed since import")
+    require(digest(Path(__file__).read_bytes()) == _LOADED_SOURCE, "module changed since import")
     return _LOADED_SOURCE
 
 
@@ -47,8 +46,10 @@ def canonical(obj):
 
 
 def fields(obj, names):
-    require(type(obj) is dict and set(obj) == set(names) and
-            all(type(k) is str for k in obj), "unexpected or missing fields")
+    require(
+        type(obj) is dict and set(obj) == set(names) and all(type(k) is str for k in obj),
+        "unexpected or missing fields",
+    )
 
 
 def identify(data):
@@ -59,8 +60,10 @@ def identify(data):
 def project(trace, data, image_hash, start, end):
     fields(trace, ("schema", "image_sha256", "reads"))
     integer(trace["schema"], 1, 1)
-    require(type(trace["image_sha256"]) is str and trace["image_sha256"] == image_hash,
-            "trace does not match primary")
+    require(
+        type(trace["image_sha256"]) is str and trace["image_sha256"] == image_hash,
+        "trace does not match primary",
+    )
     events = trace["reads"]
     require(type(events) is list and 1 <= len(events) <= 4096, "invalid read count")
     spans = {}
@@ -69,14 +72,18 @@ def project(trace, data, image_hash, start, end):
         pc = integer(event["pc"], 0, 2**64 - 1)
         pos = integer(event["offset"], start, end - 1)
         raw = event["raw"]
-        require(type(raw) is str and re.fullmatch(r"(?:[0-9a-fA-F]{2}){1,32}", raw),
-                "invalid read encoding")
+        require(
+            type(raw) is str and re.fullmatch(r"(?:[0-9a-fA-F]{2}){1,32}", raw),
+            "invalid read encoding",
+        )
         blob = bytes.fromhex(raw)
         stop = pos + len(blob)
         require(stop <= end and data[pos:stop] == blob, "read mismatch")
         spans.setdefault((pos, stop), set()).add(pc)
-    return [{"start": a, "end": b, "pcs": sorted(spans[a, b]),
-             "reason": "supplied read matches bytes"} for a, b in sorted(spans)]
+    return [
+        {"start": a, "end": b, "pcs": sorted(spans[a, b]), "reason": "supplied read matches bytes"}
+        for a, b in sorted(spans)
+    ]
 
 
 def ordered_sequences(data, start, end):
@@ -88,7 +95,7 @@ def ordered_sequences(data, start, end):
             if stop - first < 16:
                 continue
             words = struct.iter_unpack(fmt, view[first:stop])
-            previous, = next(words)
+            (previous,) = next(words)
             begin = first
             direction = 0
             for index, (word,) in enumerate(words, 1):
@@ -117,11 +124,17 @@ def rank_runs(data, start, end, limit):
             heapq.heapreplace(best, key)
     best.sort(reverse=True)
     tied = count > limit and best[limit][0] == best[limit - 1][0]
-    leads = [dict(start=-pos, end=2 * size - pos, words=size,
-                  order="big" if big else "little",
-                  direction="increasing" if sign > 0 else "decreasing",
-                  reason="strict unsigned 16-bit run")
-             for size, pos, big, sign in best[:limit]]
+    leads = [
+        dict(
+            start=-pos,
+            end=2 * size - pos,
+            words=size,
+            order="big" if big else "little",
+            direction="increasing" if sign > 0 else "decreasing",
+            reason="strict unsigned 16-bit run",
+        )
+        for size, pos, big, sign in best[:limit]
+    ]
     return count, leads, tied
 
 
@@ -141,17 +154,34 @@ def compare(data, other, start, end, limit):
             continue
         anchored = False
         if a - start >= 16 and end - pos >= 16:
-            context = data[a-16:a] + data[pos:pos+16]
-            anchored = (context == other[a-16:a] + other[pos:pos+16]
-                        and len(set(context)) >= 4)
-        leads.append(dict(start=a, end=pos, anchored=anchored,
-                          sibling_preview=other[a:min(pos, a+32)].hex(),
-                          reason="unequal bytes at equal offsets"))
+            context = data[a - 16 : a] + data[pos : pos + 16]
+            anchored = (
+                context == other[a - 16 : a] + other[pos : pos + 16] and len(set(context)) >= 4
+            )
+        leads.append(
+            dict(
+                start=a,
+                end=pos,
+                anchored=anchored,
+                sibling_preview=other[a : min(pos, a + 32)].hex(),
+                reason="unequal bytes at equal offsets",
+            )
+        )
     return total, leads
 
 
-def run(data, operation, *, sibling=None, trace=None, offset=None, width=None,
-        start=0, end=None, limit=5):
+def run(
+    data,
+    operation,
+    *,
+    sibling=None,
+    trace=None,
+    offset=None,
+    width=None,
+    start=0,
+    end=None,
+    limit=5,
+):
     """Return structural observations only. Never infer an address map."""
     primary = identify(data)
     require(type(operation) is str and operation in OPERATIONS, "unsupported operation")
@@ -191,14 +221,29 @@ def run(data, operation, *, sibling=None, trace=None, offset=None, width=None,
         total, leads = compare(data, sibling, start, end, limit)
     for item in leads:
         a = item["start"]
-        item["preview"] = data[a:min(item["end"], a + 32)].hex()
-    return dict(schema=1, version=VERSION, code_sha256=code_hash(), operation=operation,
-                mode="supplied-trace" if trace is not None else "generic",
-                provider=None, family=None, primary=primary, sibling=secondary,
-                region=[start, end], arguments=dict(limit=limit, offset=offset, width=width),
-                supplied=supplied, checked=checked, trace_sha256=evidence,
-                total=total, truncated=total > limit, ties=tied, leads=leads,
-                physical_meaning="unresolved", normal_reachability="unresolved")
+        item["preview"] = data[a : min(item["end"], a + 32)].hex()
+    return dict(
+        schema=1,
+        version=VERSION,
+        code_sha256=code_hash(),
+        operation=operation,
+        mode="supplied-trace" if trace is not None else "generic",
+        provider=None,
+        family=None,
+        primary=primary,
+        sibling=secondary,
+        region=[start, end],
+        arguments=dict(limit=limit, offset=offset, width=width),
+        supplied=supplied,
+        checked=checked,
+        trace_sha256=evidence,
+        total=total,
+        truncated=total > limit,
+        ties=tied,
+        leads=leads,
+        physical_meaning="unresolved",
+        normal_reachability="unresolved",
+    )
 
 
 def same_json(actual, expected):
@@ -206,11 +251,15 @@ def same_json(actual, expected):
     if type(actual) is not type(expected):
         return False
     if type(expected) is dict:
-        return (all(type(k) is str for k in actual) and actual.keys() == expected.keys()
-                and all(same_json(actual[k], v) for k, v in expected.items()))
+        return (
+            all(type(k) is str for k in actual)
+            and actual.keys() == expected.keys()
+            and all(same_json(actual[k], v) for k, v in expected.items())
+        )
     if type(expected) is list:
         return len(actual) == len(expected) and all(
-            same_json(a, b) for a, b in zip(actual, expected))
+            same_json(a, b) for a, b in zip(actual, expected)
+        )
     return actual == expected
 
 
@@ -262,8 +311,13 @@ def main(argv=None):
         pin = opts.pop("trusted_code", None)
         require((pin is None) == (receipt is None), "verification requires receipt and pin")
         # Reject incompatible evidence before opening any user-supplied path.
-        required = {"inspect": {"offset", "width"}, "trace": {"trace"},
-                    "compare": {"sibling"}, "identity": set(), "runs": set()}
+        required = {
+            "inspect": {"offset", "width"},
+            "trace": {"trace"},
+            "compare": {"sibling"},
+            "identity": set(),
+            "runs": set(),
+        }
         selected = opts.keys() & {"offset", "width", "trace", "sibling"}
         require(selected == required[operation], "incompatible or missing evidence options")
         if "sibling" in opts:
@@ -271,8 +325,11 @@ def main(argv=None):
         if "trace" in opts:
             opts["trace"] = document(opts["trace"])
         data = load_file(image, MAX_IMAGE)
-        result = (run(data, operation, **opts) if receipt is None else
-                  verify(document(receipt), pin, data, operation, **opts))
+        result = (
+            run(data, operation, **opts)
+            if receipt is None
+            else verify(document(receipt), pin, data, operation, **opts)
+        )
         print(canonical(result).decode())
     except (ValueError, OSError, RecursionError, OverflowError) as exc:
         parser.exit(1, "input rejected: " + str(exc) + "\n")
